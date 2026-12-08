@@ -48,11 +48,13 @@ let projectmInitializing = false;
 let fallbackContext = null;
 let milkPresetIndex = 0;
 let customVisualizationEnabled = false;
+const classicBarHues = new Array(32).fill(0);
 const visualizationPresets = [
     { name: "Fluid Field", label: "VIZ 01" },
     { name: "Solar Lattice", label: "VIZ 02" },
     { name: "Kaleido Bloom", label: "VIZ 03" },
-    { name: "Psychedelic Storm", label: "VIZ 04" }
+    { name: "Psychedelic Storm", label: "VIZ 04" },
+    { name: "Classic", label: "VIZ 05" }
 ];
 const projectmPresets = [
     { name: "Aderrasi — Agitator", path: "./vendor/projectm/presets/Aderrasi - Agitator.milk" },
@@ -92,7 +94,7 @@ function setupAudioGraph() {
     analyser = audioContext.createAnalyser();
     gainNode = audioContext.createGain();
     source = audioContext.createMediaElementSource(audio);
-    analyser.fftSize = 256;
+    analyser.fftSize = 1024;
     analyser.smoothingTimeConstant = 0.82;
     source.connect(gainNode);
     gainNode.connect(analyser);
@@ -414,21 +416,29 @@ volume.addEventListener("input", () => {
 function changeVisualizationPreset() {
     if (projectmReady) {
         if (customVisualizationEnabled) {
+            if (presetIndex < visualizationPresets.length - 1) {
+                presetIndex += 1;
+                presetName.textContent = visualizationPresets[presetIndex].name;
+                presetButton.querySelector("span:last-child").textContent =
+                    visualizationPresets[presetIndex].label;
+                setCustomVisualizationEnabled(true);
+                return;
+            }
             setCustomVisualizationEnabled(false);
             milkPresetIndex = 0;
             loadProjectmPreset(projectmPresets[milkPresetIndex]);
             return;
         }
-        milkPresetIndex = (milkPresetIndex + 1) % (projectmPresets.length + 1);
-        if (milkPresetIndex === projectmPresets.length) {
-            setCustomVisualizationEnabled(true);
-            presetIndex = 3;
-            presetName.textContent = visualizationPresets[presetIndex].name;
-            presetButton.querySelector("span:last-child").textContent =
-                visualizationPresets[presetIndex].label;
+        if (milkPresetIndex < projectmPresets.length - 1) {
+            milkPresetIndex += 1;
+            loadProjectmPreset(projectmPresets[milkPresetIndex]);
             return;
         }
-        loadProjectmPreset(projectmPresets[milkPresetIndex]);
+        presetIndex = 0;
+        presetName.textContent = visualizationPresets[presetIndex].name;
+        presetButton.querySelector("span:last-child").textContent =
+            visualizationPresets[presetIndex].label;
+        setCustomVisualizationEnabled(true);
         return;
     }
     presetIndex = (presetIndex + 1) % visualizationPresets.length;
@@ -592,128 +602,341 @@ function drawVisualizer() {
     if (presetIndex === 1) drawSolarLattice(width, height, now, bass, mids, treble);
     if (presetIndex === 2) drawKaleidoBloom(width, height, now, bass, mids, treble);
     if (presetIndex === 3) drawPsychedelicStorm(width, height, now, bass, mids, treble);
+    if (presetIndex === 4) drawClassicEqualizer(width, height, values, idle);
 
     visualizerContext.restore();
+}
+
+function drawClassicEqualizer(width, height, values, idle) {
+    const barCount = 32;
+    const padding = Math.min(20, width * 0.05);
+    const gap = Math.max(2, width * 0.006);
+    const barWidth = (width - padding * 2 - gap * (barCount - 1)) / barCount;
+    const baseline = height * 0.88;
+    const maxBarHeight = height * 0.68;
+    const nyquist = audioContext ? audioContext.sampleRate / 2 : 22050;
+    const minBin = Math.max(1, Math.floor((40 / nyquist) * values.length));
+    const maxBin = Math.min(values.length, Math.ceil((16000 / nyquist) * values.length));
+    const binRange = maxBin / minBin;
+
+    for (let bar = 0; bar < barCount; bar += 1) {
+        const start = Math.floor(minBin * Math.pow(binRange, bar / barCount));
+        const end = Math.max(
+            start + 1,
+            Math.floor(minBin * Math.pow(binRange, (bar + 1) / barCount))
+        );
+        let total = 0;
+        let count = 0;
+
+        for (let bin = start; bin < end && bin < values.length; bin += 1) {
+            total += values[bin];
+            count += 1;
+        }
+
+        const level = idle || !count ? 0 : total / count / 255;
+        const barHeight = Math.max(2, Math.pow(level, 0.8) * maxBarHeight);
+        const targetHue = (bar / barCount * 360 + level * 210) % 360;
+        const hueDifference = (targetHue - classicBarHues[bar] + 540) % 360 - 180;
+        const hue = (classicBarHues[bar] + hueDifference * 0.025 + 360) % 360;
+        classicBarHues[bar] = hue;
+        const saturation = 88 + level * 12;
+        const topLightness = 58 + level * 22;
+        const gradient = visualizerContext.createLinearGradient(
+            0,
+            baseline - barHeight,
+            0,
+            baseline
+        );
+        gradient.addColorStop(
+            0,
+            `hsl(${hue}, ${saturation}%, ${topLightness}%)`
+        );
+        gradient.addColorStop(
+            1,
+            `hsl(${(hue + 38) % 360}, ${saturation}%, ${Math.max(28, topLightness - 26)}%)`
+        );
+        visualizerContext.fillStyle = gradient;
+        visualizerContext.fillRect(
+            padding + bar * (barWidth + gap),
+            baseline - barHeight,
+            barWidth,
+            barHeight
+        );
+    }
+
+    visualizerContext.fillStyle = "rgba(241, 239, 229, 0.24)";
+    visualizerContext.fillRect(padding, baseline, width - padding * 2, 1);
 }
 
 function drawFluidField(width, height, now, bass, mids, treble) {
     const centerX = width * (0.5 + Math.sin(now * 0.23) * 0.035);
     const centerY = height * (0.52 + Math.cos(now * 0.19) * 0.045);
+    const scale = Math.min(width * 0.13, height * 0.21) * (1 + bass * 0.22);
+    const rotation = now * 0.24;
+    const rotatePlane = (point, first, second, angle) => {
+        const cosine = Math.cos(angle);
+        const sine = Math.sin(angle);
+        const firstValue = point[first];
+        const secondValue = point[second];
+        point[first] = firstValue * cosine - secondValue * sine;
+        point[second] = firstValue * sine + secondValue * cosine;
+    };
+    const vertices = [];
 
-    for (let ribbon = 0; ribbon < 9; ribbon += 1) {
-        visualizerContext.beginPath();
-        const hue = 188 + ribbon * 17 + treble * 54;
-        visualizerContext.strokeStyle = `hsla(${hue}, 82%, ${58 + bass * 18}%, ${0.22 + mids * 0.32})`;
-        visualizerContext.lineWidth = 0.8 + treble * 2.2;
-        const points = 72;
-        for (let point = 0; point <= points; point += 1) {
-            const t = point / points;
-            const angle = t * Math.PI * 2 + now * (0.15 + ribbon * 0.006);
-            const wobble = Math.sin(angle * 3 + now * 0.9 + ribbon) * (18 + mids * 42);
-            const radius = 38 + ribbon * 11 + bass * 82 + wobble;
-            const x = centerX + Math.cos(angle) * radius * (1.28 + treble * 0.18);
-            const y = centerY + Math.sin(angle) * radius * (0.58 + bass * 0.12);
-            if (point === 0) visualizerContext.moveTo(x, y);
-            else visualizerContext.lineTo(x, y);
-        }
-        visualizerContext.closePath();
-        visualizerContext.stroke();
+    for (let index = 0; index < 16; index += 1) {
+        const point = [
+            index & 1 ? 1 : -1,
+            index & 2 ? 1 : -1,
+            index & 4 ? 1 : -1,
+            index & 8 ? 1 : -1
+        ];
+        rotatePlane(point, 0, 1, rotation * 0.82);
+        rotatePlane(point, 0, 2, rotation * 0.63);
+        rotatePlane(point, 1, 2, -rotation * 0.74);
+        rotatePlane(point, 0, 3, rotation * 1.15 + bass * 0.16);
+        rotatePlane(point, 1, 3, -rotation * 0.91 + mids * 0.12);
+        rotatePlane(point, 2, 3, rotation * 0.68 + treble * 0.08);
+
+        const perspectiveW = 2.6 / (3.8 - point[3]);
+        const x = point[0] * perspectiveW;
+        const y = point[1] * perspectiveW;
+        const z = point[2] * perspectiveW;
+        const perspectiveZ = 3 / (4 - z);
+        vertices.push({
+            x: centerX + x * perspectiveZ * scale * 1.25,
+            y: centerY + y * perspectiveZ * scale * 0.9
+        });
     }
 
-    for (let index = 0; index < 90; index += 1) {
-        const seed = index * 12.9898;
-        const angle = seed + now * (0.08 + (index % 5) * 0.008);
-        const radius = 25 + ((seed * 7.31) % (height * 0.46)) + bass * 35;
-        const x = centerX + Math.cos(angle) * radius * 1.5;
-        const y = centerY + Math.sin(angle) * radius * 0.72;
-        if (x < 0 || x > width || y < 0 || y > height) continue;
-        visualizerContext.fillStyle = index % 3 === 0
-            ? `rgba(255, 132, 92, ${0.15 + treble * 0.55})`
-            : `rgba(155, 220, 225, ${0.12 + mids * 0.48})`;
+    const edges = [];
+    for (let from = 0; from < vertices.length; from += 1) {
+        for (let axis = 0; axis < 4; axis += 1) {
+            if (from & (1 << axis)) continue;
+            const to = from | (1 << axis);
+            const start = vertices[from];
+            const end = vertices[to];
+            const dx = end.x - start.x;
+            const dy = end.y - start.y;
+            const length = Math.max(1, Math.hypot(dx, dy));
+            const bend = Math.sin(now * 0.7 + from * 0.45 + axis) * (2 + mids * 6);
+            const controlX = (start.x + end.x) / 2 - (dy / length) * bend;
+            const controlY = (start.y + end.y) / 2 + (dx / length) * bend;
+
+            visualizerContext.beginPath();
+            visualizerContext.moveTo(start.x, start.y);
+            visualizerContext.quadraticCurveTo(controlX, controlY, end.x, end.y);
+            visualizerContext.strokeStyle =
+                `hsla(${190 + axis * 24 + treble * 48}, 82%, ${56 + bass * 18}%, ${0.3 + mids * 0.32})`;
+            visualizerContext.lineWidth = 0.8 + bass * 1.4;
+            visualizerContext.stroke();
+            edges.push({ start, end, controlX, controlY, axis });
+        }
+    }
+
+    for (let index = 0; index < 72; index += 1) {
+        const edge = edges[index % edges.length];
+        const progress = (now * (0.12 + (index % 5) * 0.012) + index * 0.173) % 1;
+        const inverse = 1 - progress;
+        const x =
+            inverse * inverse * edge.start.x +
+            2 * inverse * progress * edge.controlX +
+            progress * progress * edge.end.x;
+        const y =
+            inverse * inverse * edge.start.y +
+            2 * inverse * progress * edge.controlY +
+            progress * progress * edge.end.y;
+        visualizerContext.fillStyle = index % 4 === 0
+            ? `rgba(255, 132, 92, ${0.22 + treble * 0.42})`
+            : `rgba(155, 220, 225, ${0.18 + mids * 0.4})`;
         visualizerContext.beginPath();
-        visualizerContext.arc(x, y, 0.5 + treble * 1.8, 0, Math.PI * 2);
+        visualizerContext.arc(x, y, 0.7 + treble * 1.4, 0, Math.PI * 2);
         visualizerContext.fill();
     }
 }
 
 function drawSolarLattice(width, height, now, bass, mids, treble) {
-    const centerX = width * 0.5;
-    const centerY = height * 0.5;
-    const rings = 8;
+    const centerX = width * (0.5 + Math.sin(now * 0.17) * 0.018);
+    const centerY = height * (0.5 + Math.cos(now * 0.21) * 0.035);
+    const coreRadius = Math.min(width, height) * (0.105 + bass * 0.045);
+    const loopCount = 18;
 
-    for (let ring = 1; ring <= rings; ring += 1) {
+    for (let loop = 0; loop < loopCount; loop += 1) {
+        const phase = loop / loopCount * Math.PI * 2 + now * (0.12 + loop * 0.003);
+        const axisX = Math.cos(phase);
+        const axisY = Math.sin(phase);
+        const span = coreRadius * (1.35 + (loop % 7) * 0.18);
+        const lift = coreRadius * (1.35 + (loop % 5) * 0.25) + mids * 14;
+        const points = 52;
+
         visualizerContext.beginPath();
-        const radius = ring * Math.min(width, height) / (rings * 1.65);
-        const segments = 48;
-        for (let segment = 0; segment <= segments; segment += 1) {
-            const angle = segment / segments * Math.PI * 2;
-            const distortion =
-                Math.sin(angle * (3 + ring % 3) + now * (0.28 + ring * 0.025)) *
-                (5 + mids * 24);
-            const r = radius + distortion + bass * ring * 2;
-            const x = centerX + Math.cos(angle + now * 0.035 * (ring % 2 ? 1 : -1)) * r;
-            const y = centerY + Math.sin(angle) * r * 0.64;
-            if (segment === 0) visualizerContext.moveTo(x, y);
+        for (let point = 0; point <= points; point += 1) {
+            const progress = point / points;
+            const across = (progress * 2 - 1) * span;
+            const arch = Math.sin(progress * Math.PI) * lift;
+            const ripple =
+                Math.sin(progress * 10 + now * (1.2 + loop * 0.025) + loop) *
+                (3 + treble * 10);
+            const x =
+                centerX + axisX * across - axisY * (arch + ripple) * 0.42;
+            const y =
+                centerY + axisY * across * 0.48 - axisX * (arch + ripple);
+            if (point === 0) visualizerContext.moveTo(x, y);
             else visualizerContext.lineTo(x, y);
         }
-        visualizerContext.strokeStyle = `hsla(${205 + ring * 13 + treble * 50}, 86%, ${62 - ring * 2}%, ${0.16 + bass * 0.28})`;
-        visualizerContext.lineWidth = 0.7 + mids * 1.8;
+        visualizerContext.strokeStyle =
+            `hsla(${28 + (loop % 6) * 7 + treble * 14}, 100%, ${62 + treble * 12}%, ${0.42 + mids * 0.35})`;
+        visualizerContext.lineWidth = 0.9 + treble * 1.6;
         visualizerContext.stroke();
     }
 
+    const corona = visualizerContext.createRadialGradient(
+        centerX,
+        centerY,
+        coreRadius * 0.18,
+        centerX,
+        centerY,
+        coreRadius * 2.8
+    );
+    corona.addColorStop(0, "rgba(255, 250, 212, 0.48)");
+    corona.addColorStop(0.35, `rgba(255, 168, 50, ${0.24 + bass * 0.16})`);
+    corona.addColorStop(1, "rgba(255, 77, 12, 0)");
+    visualizerContext.fillStyle = corona;
     visualizerContext.beginPath();
-    const spokes = 24;
-    for (let spoke = 0; spoke < spokes; spoke += 1) {
-        const angle = spoke / spokes * Math.PI * 2 + now * 0.04;
-        const length = height * (0.18 + treble * 0.28);
-        visualizerContext.moveTo(centerX, centerY);
-        visualizerContext.lineTo(
-            centerX + Math.cos(angle) * length * 1.5,
-            centerY + Math.sin(angle) * length
+    visualizerContext.arc(centerX, centerY, coreRadius * 2.8, 0, Math.PI * 2);
+    visualizerContext.fill();
+
+    const core = visualizerContext.createRadialGradient(
+        centerX - coreRadius * 0.24,
+        centerY - coreRadius * 0.3,
+        coreRadius * 0.04,
+        centerX,
+        centerY,
+        coreRadius
+    );
+    core.addColorStop(0, "rgba(255, 255, 231, 0.96)");
+    core.addColorStop(0.32, "rgba(255, 223, 112, 0.9)");
+    core.addColorStop(0.72, "rgba(255, 128, 34, 0.88)");
+    core.addColorStop(1, "rgba(220, 49, 12, 0.72)");
+    visualizerContext.fillStyle = core;
+    visualizerContext.beginPath();
+    visualizerContext.arc(centerX, centerY, coreRadius, 0, Math.PI * 2);
+    visualizerContext.fill();
+
+    for (let flare = 0; flare < 22; flare += 1) {
+        const angle = flare / 22 * Math.PI * 2 + now * (0.18 + treble * 0.08);
+        const length = coreRadius * (2 + ((flare * 7) % 5) * 0.24 + bass * 0.5);
+        const bend = Math.sin(now * 1.4 + flare * 2.1) * (5 + mids * 12);
+        const startX = centerX + Math.cos(angle) * coreRadius * 0.78;
+        const startY = centerY + Math.sin(angle) * coreRadius * 0.78;
+        const endX = centerX + Math.cos(angle) * length;
+        const endY = centerY + Math.sin(angle) * length * 0.82;
+
+        visualizerContext.beginPath();
+        visualizerContext.moveTo(startX, startY);
+        visualizerContext.quadraticCurveTo(
+            centerX + Math.cos(angle + 0.28) * length * 0.82 + bend,
+            centerY + Math.sin(angle + 0.28) * length * 0.68,
+            endX,
+            endY
         );
+        visualizerContext.strokeStyle =
+            `rgba(255, ${150 + flare % 5 * 18}, 62, ${0.3 + treble * 0.35})`;
+        visualizerContext.lineWidth = 0.8 + bass * 1.6;
+        visualizerContext.stroke();
     }
-    visualizerContext.strokeStyle = `rgba(255, 117, 73, ${0.09 + bass * 0.22})`;
-    visualizerContext.lineWidth = 0.6;
-    visualizerContext.stroke();
 }
 
 function drawKaleidoBloom(width, height, now, bass, mids, treble) {
     const centerX = width * 0.5;
     const centerY = height * 0.5;
     const symmetry = 8;
+    const ringCount = 14;
+    const pointsPerRing = symmetry * 4;
+    const travel = (now * (0.28 + bass * 0.14)) % 1;
+    const rings = [];
 
-    for (let arm = 0; arm < symmetry; arm += 1) {
-        const armAngle = arm / symmetry * Math.PI * 2 + now * 0.09;
+    for (let ring = 0; ring < ringCount; ring += 1) {
+        const depth = (ring / ringCount + travel) % 1;
+        const scale = 0.018 + depth * depth * (1.08 + bass * 0.08);
+        const rotation = now * 0.11 + depth * 0.82 + mids * 0.12;
+        const radiusX = width * 0.52 * scale;
+        const radiusY = height * 0.82 * scale;
+        const points = [];
+
         visualizerContext.beginPath();
-        for (let step = 0; step <= 28; step += 1) {
-            const t = step / 28;
-            const curl = t * Math.PI * (1.1 + mids * 0.8);
-            const radius = 10 + t * (height * (0.32 + bass * 0.18));
-            const angle = armAngle + curl + Math.sin(now + t * 5) * treble * 0.22;
-            const x = centerX + Math.cos(angle) * radius;
-            const y = centerY + Math.sin(angle) * radius;
+        for (let point = 0; point < pointsPerRing; point += 1) {
+            const angle = point / pointsPerRing * Math.PI * 2 + rotation;
+            const petals =
+                1 + Math.cos(angle * symmetry + now * 0.42 + depth * 2.4) *
+                    (0.16 + mids * 0.07) +
+                Math.sin(angle * symmetry * 2 - now * 0.31) * treble * 0.035;
+            const x = centerX + Math.cos(angle) * radiusX * petals;
+            const y = centerY + Math.sin(angle) * radiusY * petals;
+            points.push({ x, y });
+            if (point === 0) visualizerContext.moveTo(x, y);
+            else visualizerContext.lineTo(x, y);
+        }
+        visualizerContext.closePath();
+        visualizerContext.strokeStyle =
+            `hsla(${(168 + depth * 215 + treble * 48) % 360}, 94%, ${62 + bass * 12}%, ${0.18 + depth * 0.32 + mids * 0.12})`;
+        visualizerContext.lineWidth = 0.7 + depth * 1.1 + treble * 0.5;
+        visualizerContext.stroke();
+        rings.push({ depth, points });
+    }
+
+    rings.sort((first, second) => first.depth - second.depth);
+    for (let ring = 0; ring < rings.length - 1; ring += 1) {
+        const near = rings[ring];
+        const far = rings[ring + 1];
+        for (let point = 0; point < pointsPerRing; point += 2) {
+            const start = near.points[point];
+            const end = far.points[(point + 1) % pointsPerRing];
+            visualizerContext.beginPath();
+            visualizerContext.moveTo(start.x, start.y);
+            visualizerContext.lineTo(end.x, end.y);
+            visualizerContext.strokeStyle =
+                `hsla(${190 + point * 5 + treble * 40}, 100%, 70%, ${0.14 + (near.depth + far.depth) * 0.08 + mids * 0.12})`;
+            visualizerContext.lineWidth = 0.65 + treble * 0.45;
+            visualizerContext.stroke();
+        }
+    }
+
+    visualizerContext.save();
+    visualizerContext.setLineDash([8, 14]);
+    visualizerContext.lineDashOffset = -now * 48;
+    for (let spoke = 0; spoke < symmetry * 2; spoke += 1) {
+        const baseAngle = spoke / (symmetry * 2) * Math.PI * 2;
+        visualizerContext.beginPath();
+        for (let step = 0; step <= 24; step += 1) {
+            const depth = step / 24;
+            const radius = Math.pow(depth, 1.28);
+            const angle =
+                baseAngle + now * 0.07 + depth * 0.72 +
+                Math.sin(depth * 8 - now * 0.38 + spoke) * 0.045;
+            const x = centerX + Math.cos(angle) * width * 0.72 * radius;
+            const y = centerY + Math.sin(angle) * height * 0.88 * radius;
             if (step === 0) visualizerContext.moveTo(x, y);
             else visualizerContext.lineTo(x, y);
         }
-        visualizerContext.strokeStyle = `hsla(${160 + arm * 24 + treble * 70}, 86%, 68%, ${0.18 + mids * 0.38})`;
-        visualizerContext.lineWidth = 0.8 + treble * 2;
+        visualizerContext.strokeStyle =
+            `hsla(${178 + spoke * 18 + treble * 40}, 100%, 72%, ${0.12 + mids * 0.12})`;
+        visualizerContext.lineWidth = 0.6 + treble * 0.3;
         visualizerContext.stroke();
     }
+    visualizerContext.restore();
 
-    for (let ring = 0; ring < 5; ring += 1) {
-        visualizerContext.beginPath();
-        const radius = 12 + ring * 18 + bass * 48;
-        visualizerContext.arc(
-            centerX,
-            centerY,
-            radius,
-            now * (ring % 2 ? 0.5 : -0.5),
-            now * (ring % 2 ? 0.5 : -0.5) + Math.PI * 1.62
-        );
-        visualizerContext.strokeStyle = `rgba(255, 125, 82, ${0.12 + bass * 0.24})`;
-        visualizerContext.lineWidth = 0.8;
-        visualizerContext.stroke();
-    }
+    const coreGlow = visualizerContext.createRadialGradient(
+        centerX,
+        centerY,
+        0,
+        centerX,
+        centerY,
+        Math.min(width, height) * (0.12 + bass * 0.04)
+    );
+    coreGlow.addColorStop(0, `rgba(245, 255, 255, ${0.28 + treble * 0.2})`);
+    coreGlow.addColorStop(1, "rgba(80, 190, 255, 0)");
+    visualizerContext.fillStyle = coreGlow;
+    visualizerContext.fillRect(0, 0, width, height);
 }
 
 function drawPsychedelicStorm(width, height, now, bass, mids, treble) {
