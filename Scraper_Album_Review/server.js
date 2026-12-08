@@ -5,7 +5,6 @@ const express = require('express');
 
 const app = express();
 const PORT = Number(process.env.PORT) || 3000;
-const BASE_PATH = '/squeal';
 const REFRESH_COOLDOWN_MS = 2 * 60 * 1000;
 const MAX_REVIEWS = 8;
 const PROJECT_DIR = __dirname;
@@ -233,28 +232,24 @@ function refreshReviews() {
     return refreshPromise;
 }
 
-app.get(/^\/squeal$/, (request, response) => {
-    response.redirect(308, `${BASE_PATH}/`);
-});
-
-app.get(`${BASE_PATH}/`, (request, response) => {
+app.get('/', (request, response) => {
     response.sendFile(path.join(PROJECT_DIR, 'index.html'));
 });
 
-app.get(`${BASE_PATH}/styles.css`, (request, response) => {
+app.get('/styles.css', (request, response) => {
     response.sendFile(path.join(PROJECT_DIR, 'styles.css'));
 });
 
-app.get(`${BASE_PATH}/app.js`, (request, response) => {
+app.get('/app.js', (request, response) => {
     response.sendFile(path.join(PROJECT_DIR, 'app.js'));
 });
 
-app.get(`${BASE_PATH}/api/reviews`, (request, response) => {
+app.get('/api/reviews', (request, response) => {
     response.set('Cache-Control', 'no-store');
     response.json({ refreshing: Boolean(refreshPromise), sources: reviewState });
 });
 
-app.post(`${BASE_PATH}/api/refresh`, async (request, response) => {
+app.post('/api/refresh', async (request, response) => {
     if (refreshPromise) {
         response.status(202).json({ refreshing: true, sources: reviewState });
         return;
@@ -274,6 +269,6 @@ app.post(`${BASE_PATH}/api/refresh`, async (request, response) => {
 });
 
 app.listen(PORT, () => {
-    console.log(`Squeal is running at http://localhost:${PORT}${BASE_PATH}/`);
+    console.log(`Squeal is running at http://localhost:${PORT}`);
     refreshReviews();
 });

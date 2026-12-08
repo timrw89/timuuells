@@ -11,11 +11,13 @@ npm install
 npm start
 ```
 
-Open [http://localhost:3000/restaurant-scraper/](http://localhost:3000/restaurant-scraper/). The refresh button is limited to one scrape every two minutes.
+Open [http://localhost:3000](http://localhost:3000). The refresh button is limited to one scrape every two minutes.
 
 ## Deploy to Vercel
 
-This app is deployed as the `restaurant-scraper` service from the repository-root `vercel.json`, under `/restaurant-scraper/`. Import the repository root as one Vercel project to deploy it alongside the portfolio and Squeal. The app and its API use the same path prefix, so no environment variables or service bindings are required.
+1. Push this folder to a GitHub repository. If it is inside a larger repository, set the Vercel project's **Root Directory** to `restaurant-scraper`.
+2. Import the repository in Vercel. Leave the framework preset and build settings on automatic detection; Vercel detects the Express app in `server.js`.
+3. Deploy. Vercel installs dependencies from `package.json`, serves frontend files from `public/`, and routes API requests to the Express app. No environment variables or custom `vercel.json` are required.
 
 The `public/` directory contains the static homepage assets. Express also serves that directory during local `npm start`, while Vercel serves those files through its CDN. The review refresh API remains in the Express app, so no separate frontend or CORS setup is needed.
 

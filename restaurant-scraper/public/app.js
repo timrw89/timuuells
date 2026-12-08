@@ -70,7 +70,7 @@ function renderSources(sources) {
 
 async function loadReviews() {
     try {
-        const response = await fetch('/restaurant-scraper/api/reviews', { cache: 'no-store' });
+        const response = await fetch('/api/reviews', { cache: 'no-store' });
         if (!response.ok) throw new Error(`Could not load reviews (${response.status}).`);
 
         const data = await response.json();
@@ -98,7 +98,7 @@ refreshButton.addEventListener('click', async () => {
     refreshMessage.textContent = '';
 
     try {
-        const response = await fetch('/restaurant-scraper/api/refresh', { method: 'POST' });
+        const response = await fetch('/api/refresh', { method: 'POST' });
         const data = await response.json();
         if (!response.ok) throw new Error(data.error || `Refresh failed (${response.status}).`);
         refreshMessage.textContent = 'Checking the review sites for new posts…';
