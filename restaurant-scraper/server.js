@@ -5,11 +5,16 @@ const express = require('express');
 
 const app = express();
 const PORT = Number(process.env.PORT) || 3000;
+const BASE_PATH = '/restaurant-scraper';
 const REFRESH_COOLDOWN_MS = 2 * 60 * 1000;
 const MAX_REVIEWS = 8;
 const PROJECT_DIR = __dirname;
 
-app.use(express.static(path.join(PROJECT_DIR, 'public')));
+app.get(/^\/restaurant-scraper$/, (request, response) => {
+    response.redirect(308, `${BASE_PATH}/`);
+});
+
+app.use(BASE_PATH, express.static(path.join(PROJECT_DIR, 'public')));
 
 const sourceDefinitions = [
     {
@@ -214,12 +219,12 @@ function refreshReviews() {
     return refreshPromise;
 }
 
-app.get('/api/reviews', (request, response) => {
+app.get(`${BASE_PATH}/api/reviews`, (request, response) => {
     response.set('Cache-Control', 'no-store');
     response.json({ refreshing: Boolean(refreshPromise), sources: reviewState });
 });
 
-app.post('/api/refresh', async (request, response) => {
+app.post(`${BASE_PATH}/api/refresh`, async (request, response) => {
     if (refreshPromise) {
         response.status(202).json({ refreshing: true, sources: reviewState });
         return;
@@ -239,6 +244,6 @@ app.post('/api/refresh', async (request, response) => {
 });
 
 app.listen(PORT, () => {
-    console.log(`Digest Rhody is running at http://localhost:${PORT}`);
+    console.log(`Digest Rhody is running at http://localhost:${PORT}${BASE_PATH}/`);
     refreshReviews();
 });

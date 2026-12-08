@@ -11,13 +11,11 @@ npm install
 npm start
 ```
 
-Open [http://localhost:3000](http://localhost:3000). The refresh button is limited to one scrape every two minutes.
+Open [http://localhost:3000/squeal/](http://localhost:3000/squeal/). The refresh button is limited to one scrape every two minutes.
 
 ## Deploy to Vercel
 
-1. Push this folder to a GitHub repository. If it is inside a larger repository, set the Vercel project's **Root Directory** to `Scraper_Album_Review`.
-2. Import the repository in Vercel. Leave the framework preset and build settings on automatic detection; Vercel detects the Express app in `server.js`.
-3. Deploy. Vercel will install dependencies using `package-lock.json`; no environment variables are required.
+This app is deployed as the `scraper_album_review` service from the repository-root `vercel.json`, under `/squeal/`. Import the repository root as one Vercel project to deploy it alongside the portfolio and restaurant scraper. The app and its API use the same path prefix, so no environment variables or service bindings are required.
 
 The project serves both the homepage and its API from the same Express app, so the review refresh button works on the deployed site without a separate frontend or CORS setup.
 

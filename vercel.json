@@ -1,0 +1,40 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "services": {
+    "portfolio": {
+      "root": ".",
+      "installCommand": "",
+      "outputDirectory": "."
+    },
+    "restaurant-scraper": {
+      "root": "restaurant-scraper",
+      "framework": "express"
+    },
+    "scraper_album_review": {
+      "root": "Scraper_Album_Review",
+      "framework": "express"
+    }
+  },
+  "rewrites": [
+    {
+      "source": "/restaurant-scraper",
+      "destination": { "service": "restaurant-scraper" }
+    },
+    {
+      "source": "/restaurant-scraper/(.*)",
+      "destination": { "service": "restaurant-scraper" }
+    },
+    {
+      "source": "/squeal",
+      "destination": { "service": "scraper_album_review" }
+    },
+    {
+      "source": "/squeal/(.*)",
+      "destination": { "service": "scraper_album_review" }
+    },
+    {
+      "source": "/(.*)",
+      "destination": { "service": "portfolio" }
+    }
+  ]
+}
