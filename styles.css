@@ -1324,6 +1324,10 @@ a:focus-visible {
     transition: opacity 160ms ease, transform 180ms ease, visibility 180ms;
 }
 
+.landing-menu.is-collapsed:not(.is-open) .landing-menu__links {
+    transition: none;
+}
+
 .landing-menu.is-collapsed.is-open .landing-menu__links {
     opacity: 1;
     pointer-events: auto;

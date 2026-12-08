@@ -274,14 +274,13 @@ if (menu) {
             }
             lastScrollY = currentScrollY;
 
-            if (lastScrollDirection > 0 && currentScrollY > collapseThreshold) {
-                setCollapsed(true);
-                setMenuOpen(false);
-            } else if (menu.classList.contains("is-collapsed")) {
-                setMenuOpen(false);
-                if (lastScrollDirection < 0 && hasPassedWebProjectsHeading()) {
-                    setCollapsed(false);
+            if (currentScrollY > collapseThreshold) {
+                if (lastScrollDirection > 0) {
+                    setCollapsed(true);
                 }
+                setMenuOpen(false);
+            } else if (lastScrollDirection < 0 && menu.classList.contains("is-collapsed")) {
+                setCollapsed(false);
             }
         });
     }, { passive: true });
