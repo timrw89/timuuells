@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="screen" x2="0" y2="1">
+      <stop offset="0" stop-color="#11130f"/>
+      <stop offset="1" stop-color="#080907"/>
+    </linearGradient>
+    <linearGradient id="bar" x2="0" y2="1">
+      <stop offset="0" stop-color="#b9da68"/>
+      <stop offset="1" stop-color="#75b7c9"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" fill="#171815"/>
+  <rect x="22" y="22" width="468" height="468" rx="8" fill="#20211d" stroke="#65675b" stroke-width="2"/>
+  <path d="M30 30h452v46H30z" fill="#30322c"/>
+  <circle cx="51" cy="53" r="6" fill="#ff6333"/>
+  <text x="68" y="59" fill="#f1efe5" font-family="monospace" font-size="17" font-weight="700" letter-spacing="2">TIMAMP</text>
+  <text x="425" y="58" fill="#9e9c91" font-family="monospace" font-size="13">1.0</text>
+  <rect x="42" y="92" width="428" height="175" rx="4" fill="url(#screen)" stroke="#080908" stroke-width="2"/>
+  <g opacity=".95">
+    <rect x="75" y="197" width="16" height="42" fill="#75b7c9"/>
+    <rect x="103" y="170" width="16" height="69" fill="#b9da68"/>
+    <rect x="131" y="148" width="16" height="91" fill="#b9da68"/>
+    <rect x="159" y="181" width="16" height="58" fill="#75b7c9"/>
+    <rect x="187" y="124" width="16" height="115" fill="#ff6333"/>
+    <rect x="215" y="153" width="16" height="86" fill="#b9da68"/>
+    <rect x="243" y="184" width="16" height="55" fill="#75b7c9"/>
+    <rect x="271" y="137" width="16" height="102" fill="#b9da68"/>
+    <rect x="299" y="164" width="16" height="75" fill="#75b7c9"/>
+    <rect x="327" y="119" width="16" height="120" fill="#ff6333"/>
+    <rect x="355" y="159" width="16" height="80" fill="#b9da68"/>
+    <rect x="383" y="188" width="16" height="51" fill="#75b7c9"/>
+    <rect x="411" y="173" width="16" height="66" fill="#b9da68"/>
+  </g>
+  <path d="M62 243h388" stroke="#65675b" stroke-width="2"/>
+  <text x="62" y="119" fill="#b9da68" font-family="monospace" font-size="12" letter-spacing="2">READY / VISUALIZER</text>
+  <rect x="42" y="281" width="428" height="72" rx="4" fill="#252622" stroke="#3b3c37"/>
+  <g fill="#30322c" stroke="#65675b">
+    <rect x="70" y="298" width="40" height="38" rx="5"/>
+    <rect x="120" y="298" width="40" height="38" rx="5"/>
+    <rect x="170" y="294" width="48" height="46" rx="6" fill="#b9da68" stroke="#b9da68"/>
+    <rect x="228" y="298" width="40" height="38" rx="5"/>
+    <rect x="278" y="298" width="40" height="38" rx="5"/>
+  </g>
+  <g fill="#f1efe5" font-family="monospace" font-weight="700">
+    <text x="81" y="322" font-size="14">|◀</text>
+    <text x="134" y="322" font-size="14">Ⅱ</text>
+    <text x="188" y="323" fill="#171815" font-size="18">▶</text>
+    <text x="241" y="322" font-size="14">■</text>
+    <text x="289" y="322" font-size="14">▶|</text>
+  </g>
+  <rect x="42" y="369" width="256" height="94" rx="4" fill="#252622" stroke="#3b3c37"/>
+  <rect x="310" y="369" width="160" height="94" rx="4" fill="#252622" stroke="#3b3c37"/>
+  <text x="57" y="393" fill="#b9da68" font-family="monospace" font-size="11" letter-spacing="1.5">01 / LIBRARY</text>
+  <text x="57" y="418" fill="#f1efe5" font-family="monospace" font-size="15" font-weight="700">AUDIO FILES</text>
+  <path d="M57 432h224M57 444h166" stroke="#65675b" stroke-width="3" opacity=".8"/>
+  <text x="325" y="393" fill="#75b7c9" font-family="monospace" font-size="11" letter-spacing="1.5">02 / QUEUE</text>
+  <text x="325" y="420" fill="#f1efe5" font-family="monospace" font-size="14" font-weight="700">PLAYLIST</text>
+  <text x="325" y="442" fill="#9e9c91" font-family="monospace" font-size="11">WAITING</text>
+</svg>
